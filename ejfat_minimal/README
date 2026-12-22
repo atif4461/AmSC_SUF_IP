@@ -1,0 +1,38 @@
+
+1. First find link speed of device port(s)
+bash print_link_speed_2way_mtu.sh 192.188.29.6
+
+
+2. Check status of load balancers (LB) and reserve one using admin URI as EJFAT_URI. Both senders and receivers expect a file INSTANCE_URI in the same directory as them in the below format
+
+export EJFAT_URI='ejfats://.......'
+
+Check, reserve, and free LBs with the following:
+ 
+podman-hpc run -e EJFAT_URI=$EJFAT_URI --rm --network host docker.io/ibaldin/e2sar:0.4.0rc1 lbadm --overview -v
+
+podman-hpc run -e EJFAT_URI=$EJFAT_URI --rm --network host docker.io/ibaldin/e2sar:0.4.0rc1 lbadm --reserve --lbname nersc0-suf-ip-d2p1 -d 04
+
+podman-hpc run -e EJFAT_URI=$EJFAT_URI_INST --rm --network host docker.io/ibaldin/e2sar:0.4.0rc1 lbadm --free -i 532
+
+
+3. Edit the minimal_sender.sh or minimal_sender_apptainer.sh for the sockets
+ 
+
+4. Edit minimal_receiver.sh or minimal_receiver_apptainer.sh for receiver threads and dequeue threads
+ 
+ 
+5. First launch minimal_receiver.sh or minimal_receiver_apptainer.sh on destination node
+ 
+bash minimal_receiver_apptainer.sh --duration 600 --port 20000 >& recv_aftersc_32_32_32_rate40_highbuff.log &
+ 
+
+6. Then launch minimal_sender.sh or minimal_sender_apptainer.sh on source node by setting rate in Gbps [--rate 40=40Gbps target sender bandwidth)
+
+bash minimal_sender_apptainer.sh --num 10000 --rate 40 --mtu 1500 >& send_aftersc_16_32_32_rate40_highbuff.log &
+ 
+
+7. After the streaming finishes, stop receiver process. Now we are ready to analyze the receiver log file with the script
+bash measure_receive_bandwidth.sh recv_aftersc_32_32_32_rate40_highbuff.log
+ 
+ 
